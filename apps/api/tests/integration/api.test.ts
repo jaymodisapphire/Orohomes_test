@@ -354,4 +354,14 @@ describe('ORO HOME API v1 integration tests (real PostgreSQL via PGlite)', () =>
     expect(hit429).toBe(true);
     expect(retryAfter).toBeTruthy();
   });
+
+  it('exposes /metrics with p95 latency and cache hit ratio', async () => {
+    const res = await app.request('/metrics');
+    expect(res.status).toBe(200);
+    const json = await readJson(res);
+    expect(json.ok).toBe(true);
+    expect(json.data.totalRequests).toBeGreaterThan(0);
+    expect(typeof json.data.latencyMs.p95).toBe('number');
+    expect(json.data.cacheHits).toBeGreaterThanOrEqual(1);
+  });
 });

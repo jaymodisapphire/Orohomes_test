@@ -1,0 +1,39 @@
+name: Scheduled Database Backup
+
+on:
+  schedule:
+    # Daily at 02:00 IST (20:30 UTC)
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pg-dump-backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client tools
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run compressed pg_dump + SHA-256 checksum
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL_UNPOOLED secret not configured — exiting safely."
+            exit 0
+          fi
+          chmod +x ./infra/backups/backup.sh
+          ./infra/backups/backup.sh
+
+      - name: Upload backup artifact (14-day retention)
+        if: env.HAS_BACKUP == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: oro-home-db-backup-${{ github.run_id }}
+          path: backups/oro-home-*.dump*
+          retention-days: 14

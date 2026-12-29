@@ -19,7 +19,7 @@ coverage/
 Thumbs.db
 
 # Backups & local DB data
-backups/
+/backups/
 *.sql.gz
 *.dump
 pgdata/

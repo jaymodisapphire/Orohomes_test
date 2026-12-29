@@ -1,0 +1,56 @@
+name: ORO HOME CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gate:
+    name: Typecheck, Tests & Vite 8 Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Strict TypeScript check (all workspaces)
+        run: npm run typecheck
+
+      - name: Unit tests (@oro/shared)
+        run: npm run test:unit
+
+      - name: Integration tests (@oro/api + real Postgres via PGlite)
+        run: npm run test:integration
+
+      - name: Build production SPA (@oro/web Vite 8)
+        run: npm run build --workspace=@oro/web
+
+  deploy-safety-gate:
+    name: Post-Build Smoke & Rollback Gate
+    needs: quality-gate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify smoke target or trigger rollback alert
+        env:
+          PROD_API_HEALTH_URL: ${{ secrets.PROD_API_HEALTH_URL }}
+        run: |
+          if [ -z "$PROD_API_HEALTH_URL" ]; then
+            echo "PROD_API_HEALTH_URL not configured yet — skipping live health probe."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 10 "$PROD_API_HEALTH_URL" | grep -q '"city":"Ahmedabad"'
+          echo "Live API health check passed — safe to promote."
