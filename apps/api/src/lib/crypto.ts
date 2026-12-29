@@ -1,24 +1,102 @@
-import { hash, verify } from '@node-rs/argon2';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Role } from '@oro/shared';
 import { SignJWT, jwtVerify } from 'jose';
 import type { ApiEnv } from '../config/env.ts';
 
+export interface PasswordHasher {
+  hash(password: string, env: ApiEnv): Promise<string>;
+  verify(storedHash: string, password: string): Promise<boolean>;
+}
+
+const PBKDF2_PREFIX = '$pbkdf2-sha256$';
+const PBKDF2_ITERATIONS = 100_000; // Cloudflare Workers Web Crypto safe max
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+function fromBase64(str: string): Uint8Array {
+  const binary = atob(str);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  return diff === 0;
+}
+
+/**
+ * Runtime-portable Web Crypto PBKDF2-SHA256 hasher (works on Cloudflare Workers, Deno, Bun & Node).
+ */
+export const webCryptoPasswordHasher: PasswordHasher = {
+  async hash(password: string): Promise<string> {
+    const salt = new Uint8Array(16);
+    crypto.getRandomValues(salt);
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, [
+      'deriveBits',
+    ]);
+    const derived = new Uint8Array(
+      await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ITERATIONS },
+        keyMaterial,
+        256,
+      ),
+    );
+    return `${PBKDF2_PREFIX}${PBKDF2_ITERATIONS}$${toBase64(salt)}$${toBase64(derived)}`;
+  },
+  async verify(storedHash: string, password: string): Promise<boolean> {
+    if (!storedHash.startsWith(PBKDF2_PREFIX)) return false;
+    const parts = storedHash.slice(PBKDF2_PREFIX.length).split('$');
+    const iter = Number(parts[0]);
+    const saltB64 = parts[1];
+    const hashB64 = parts[2];
+    if (!Number.isInteger(iter) || iter < 10_000 || !saltB64 || !hashB64) return false;
+    try {
+      const salt = fromBase64(saltB64);
+      const expected = fromBase64(hashB64);
+      const keyMaterial = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(password),
+        'PBKDF2',
+        false,
+        ['deriveBits'],
+      );
+      const derived = new Uint8Array(
+        await crypto.subtle.deriveBits(
+          { name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations: iter },
+          keyMaterial,
+          expected.length * 8,
+        ),
+      );
+      return constantTimeEqual(derived, expected);
+    } catch {
+      return false;
+    }
+  },
+};
+
+let activeHasher: PasswordHasher = webCryptoPasswordHasher;
+
+export function setPasswordHasher(hasher: PasswordHasher) {
+  activeHasher = hasher;
+}
+
 export async function hashPassword(password: string, env: ApiEnv): Promise<string> {
-  return hash(password, {
-    algorithm: 2, // Argon2id
-    memoryCost: env.ARGON2_MEMORY_KIB,
-    timeCost: env.ARGON2_TIME_COST,
-    parallelism: env.ARGON2_PARALLELISM,
-  });
+  return activeHasher.hash(password, env);
 }
 
 export async function verifyPassword(passwordHash: string, password: string): Promise<boolean> {
-  try {
-    return await verify(passwordHash, password);
-  } catch {
-    return false;
+  if (passwordHash.startsWith(PBKDF2_PREFIX)) {
+    return webCryptoPasswordHasher.verify(passwordHash, password);
   }
+  return activeHasher.verify(passwordHash, password);
 }
 
 export function sha256Hex(value: string): string {

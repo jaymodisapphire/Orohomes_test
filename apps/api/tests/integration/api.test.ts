@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import * as schema from '@oro/db/schema';
-import { DEV_SEED_PASSWORD, ORO_HOME_SCHEMA_SQL, seedDatabase } from '@oro/db';
+import { DEV_SEED_PASSWORD, seedDatabase } from '../../../../packages/db/src/seed/runner.ts';
+import { ORO_HOME_SCHEMA_SQL } from '@oro/db';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -10,6 +11,10 @@ import { InMemoryRateLimitAdapter } from '../../src/adapters/rate-limit.ts';
 import { createStructuredLogger } from '../../src/adapters/telemetry.ts';
 import { createApp } from '../../src/app.ts';
 import { loadApiEnv } from '../../src/config/env.ts';
+import { argon2PasswordHasher } from '../../src/lib/argon2-node.ts';
+import { setPasswordHasher } from '../../src/lib/crypto.ts';
+
+setPasswordHasher(argon2PasswordHasher);
 
 let pglite: PGlite;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

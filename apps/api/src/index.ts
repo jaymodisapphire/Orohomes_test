@@ -6,6 +6,10 @@ import { InMemoryRateLimitAdapter } from './adapters/rate-limit.ts';
 import { createStructuredLogger } from './adapters/telemetry.ts';
 import { createApp } from './app.ts';
 import { loadApiEnv } from './config/env.ts';
+import { argon2PasswordHasher } from './lib/argon2-node.ts';
+import { setPasswordHasher } from './lib/crypto.ts';
+
+setPasswordHasher(argon2PasswordHasher);
 
 const env = loadApiEnv();
 const logger = createStructuredLogger('oro-home-api');

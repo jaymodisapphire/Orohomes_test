@@ -293,13 +293,31 @@ All **36 automated tests** are green locally:
 - Env var: `VITE_API_BASE_URL=https://<your-api-domain>/api/v1`
 - SPA rewrites, immutable asset caching, and security headers are pre-configured in [apps/web/vercel.json](apps/web/vercel.json).
 
-### Backend (`apps/api`)
-- Deploy to any Node.js >= 22 host (Render, Fly.io, Railway, Cloud Run, or Neon-compatible serverless Node runtime).
-- Configure server-only secrets (`DATABASE_URL` pooled, `JWT_ACCESS_SECRET`, `CORS_ALLOWED_ORIGINS`, `NODE_ENV=production`).
-- Point uptime monitor and GitHub secret `PROD_API_HEALTH_URL` to `https://<your-api-domain>/healthz`.
+### Backend (`apps/api` → Cloudflare Workers Free)
+- Entrypoint: [apps/api/src/worker.ts](apps/api/src/worker.ts) (`@neondatabase/serverless` WebSocket `Pool` + `drizzle-orm/neon-serverless` so interactive `db.transaction()` and `SELECT ... FOR UPDATE` bed locks run natively on Workers).
+- Password hashing is runtime-portable: **Argon2id** on Node.js ([argon2-node.ts](apps/api/src/lib/argon2-node.ts)) and **Web Crypto PBKDF2-SHA256 (100k iterations)** on Cloudflare Workers ([crypto.ts](apps/api/src/lib/crypto.ts)).
+- Config: [apps/api/wrangler.toml](apps/api/wrangler.toml) (`compatibility_flags = ["nodejs_compat"]`).
+
+### GitHub-Managed Auto-Deployments (Zero Local CLI Required)
+Every push to `main` automatically deploys via GitHub Actions once you add these secrets in **GitHub → Settings → Secrets and variables → Actions**:
+
+| Secret / Variable | Used By | Purpose |
+| :--- | :--- | :--- |
+| `CLOUDFLARE_API_TOKEN` | `deploy-cloudflare-workers.yml` | Cloudflare API token with *Edit Cloudflare Workers* permission |
+| `CLOUDFLARE_ACCOUNT_ID` | `deploy-cloudflare-workers.yml` | Your Cloudflare Account ID |
+| `DATABASE_URL` | `deploy-cloudflare-workers.yml` | Pooled Neon PostgreSQL connection string (`-pooler`) |
+| `JWT_ACCESS_SECRET` | `deploy-cloudflare-workers.yml` | Random secret (`>= 32` chars) for HS256 JWT tokens |
+| `CORS_ALLOWED_ORIGINS` | `deploy-cloudflare-workers.yml` | Your live Vercel URL (e.g., `https://oro-home.vercel.app`) |
+| `PROD_API_HEALTH_URL` | `ci.yml` & Worker workflow | `https://oro-home-api.<subdomain>.workers.dev/healthz` |
+| `VERCEL_TOKEN` | `deploy-vercel.yml` | Vercel Personal Access Token |
+| `VERCEL_ORG_ID` | `deploy-vercel.yml` | Vercel Team / Org ID |
+| `VERCEL_PROJECT_ID` | `deploy-vercel.yml` | Vercel Project ID (Root dir: `apps/web`) |
+| `VITE_API_BASE_URL` *(repo variable)* | `deploy-vercel.yml` | `https://oro-home-api.<subdomain>.workers.dev/api/v1` |
+
+> **Note:** Until those secrets are configured, both deploy workflows exit cleanly with a `::notice::` message so CI stays green.
 
 ### GitHub Actions CI ([.github/workflows/ci.yml](.github/workflows/ci.yml))
-1. `quality-gate`: `npm ci` → strict `typecheck` → `test:unit` → `test:integration` → Vite 8 `build`.
+1. `quality-gate`: `npm install` → strict `typecheck` → `test:unit` → `test:integration` → Vite 8 `build`.
 2. `deploy-safety-gate`: on `main`, probes `PROD_API_HEALTH_URL` and confirms `"city":"Ahmedabad"` before promotion.
 
 ---
