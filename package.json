@@ -23,6 +23,7 @@
     "db:seed": "npm run seed --workspace=@oro/db"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "typescript": "^5.8.0"
   },
   "dependencies": {
