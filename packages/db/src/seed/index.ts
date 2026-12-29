@@ -5,13 +5,18 @@ async function main() {
   if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
     throw new Error('Refusing to run dev seed in production without ALLOW_PROD_SEED=true');
   }
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
   if (!connectionString) {
-    throw new Error('DATABASE_URL is required to run seed');
+    throw new Error('DATABASE_URL_UNPOOLED or DATABASE_URL is required to run seed');
   }
+  const useSsl =
+    process.env.DB_SSL === 'true' ||
+    connectionString.includes('sslmode=require') ||
+    connectionString.includes('neon.tech');
+
   const { db, client } = createDbClient({
     connectionString,
-    ssl: process.env.DB_SSL === 'true',
+    ssl: useSsl,
   });
   try {
     const summary = await seedDatabase(db);

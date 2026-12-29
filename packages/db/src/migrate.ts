@@ -2,14 +2,20 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { createDbClient } from './client.ts';
 
 async function main() {
-  const connectionString = process.env.DATABASE_URL;
+  // Neon best practice: use the direct (non-pooled) connection for schema migrations.
+  const connectionString = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
   if (!connectionString) {
-    throw new Error('DATABASE_URL is required to run migrations');
+    throw new Error('DATABASE_URL_UNPOOLED or DATABASE_URL is required to run migrations');
   }
+  const useSsl =
+    process.env.DB_SSL === 'true' ||
+    connectionString.includes('sslmode=require') ||
+    connectionString.includes('neon.tech');
+
   const { db, client } = createDbClient({
     connectionString,
     max: 1,
-    ssl: process.env.DB_SSL === 'true',
+    ssl: useSsl,
   });
   try {
     await migrate(db, { migrationsFolder: './migrations' });
