@@ -1,0 +1,10 @@
+{
+  "name": "ORO HOME — Ahmedabad PGs",
+  "short_name": "ORO HOME",
+  "description": "Find verified, zero-brokerage PGs in Ahmedabad, Gujarat.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6FAF7",
+  "theme_color": "#0F6B3E",
+  "icons": []
+}

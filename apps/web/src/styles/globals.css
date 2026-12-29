@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --color-oro-950: #062817;
+  --color-oro-900: #0A4729;
+  --color-oro-800: #0D5934;
+  --color-oro-700: #0F6B3E;
+  --color-oro-600: #15803D;
+  --color-oro-500: #16A34A;
+  --color-oro-400: #22C55E;
+  --color-oro-100: #DCFCE7;
+  --color-oro-50: #ECFDF5;
+  --color-oro-mint: #E8F5EE;
+  --color-oro-surface: #F6FAF7;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+  body {
+    overflow-x: hidden;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+}
+
+/* Smooth horizontal snap carousel with hidden scrollbar */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes oro-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #e7efe9 25%, #f4f8f5 50%, #e7efe9 75%);
+  background-size: 200% 100%;
+  animation: oro-shimmer 1.4s ease-in-out infinite;
+}

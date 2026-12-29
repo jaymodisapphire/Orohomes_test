@@ -1,0 +1,32 @@
+{
+  "name": "oro-home",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ORO HOME — Ahmedabad-exclusive PG booking & management platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@oro/api",
+    "dev:web": "npm run dev --workspace=@oro/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspace=@oro/shared && npm run test --workspace=@oro/api",
+    "test:unit": "npm run test --workspace=@oro/shared",
+    "test:integration": "npm run test --workspace=@oro/api",
+    "db:generate": "npm run generate --workspace=@oro/db",
+    "db:migrate": "npm run migrate --workspace=@oro/db",
+    "db:seed": "npm run seed --workspace=@oro/db"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "@neon/config": "^1.20.1",
+    "@neon/env": "^2.2.2"
+  }
+}
