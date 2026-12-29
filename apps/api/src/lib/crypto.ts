@@ -68,9 +68,10 @@ export const webCryptoPasswordHasher: PasswordHasher = {
         false,
         ['deriveBits'],
       );
+      const saltCopy = new Uint8Array(salt);
       const derived = new Uint8Array(
         await crypto.subtle.deriveBits(
-          { name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations: iter },
+          { name: 'PBKDF2', hash: 'SHA-256', salt: saltCopy, iterations: iter },
           keyMaterial,
           expected.length * 8,
         ),
