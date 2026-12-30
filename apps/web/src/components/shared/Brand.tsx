@@ -1,6 +1,16 @@
 import { cn } from '@/lib/cn';
 
-export function OroLogo({ inverted = false, className }: { inverted?: boolean; className?: string }) {
+export function OroLogo({
+  inverted = false,
+  primaryWord = 'ORO',
+  secondaryWord = 'HOME',
+  className,
+}: {
+  inverted?: boolean;
+  primaryWord?: string;
+  secondaryWord?: string;
+  className?: string;
+}) {
   return (
     <span className={cn('inline-flex items-center gap-2 select-none', className)}>
       <svg
@@ -13,20 +23,22 @@ export function OroLogo({ inverted = false, className }: { inverted?: boolean; c
       >
         <path
           d="M18 3.5L4 14.5V30.5C4 31.6 4.9 32.5 6 32.5H13.5V22.5C13.5 21.4 14.4 20.5 15.5 20.5H20.5C21.6 20.5 22.5 21.4 22.5 22.5V32.5H30C31.1 32.5 32 31.6 32 30.5V14.5L18 3.5Z"
-          fill={inverted ? '#FFFFFF' : '#0F6B3E'}
+          fill={inverted ? '#FFFFFF' : 'var(--color-oro-700, #0F6B3E)'}
         />
         <path
           d="M13 17.2L16.5 20.5L23.5 13.5"
-          stroke={inverted ? '#0F6B3E' : '#FFFFFF'}
+          stroke={inverted ? 'var(--color-oro-700, #0F6B3E)' : '#FFFFFF'}
           strokeWidth="2.8"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       </svg>
       <span className="font-display text-xl font-extrabold tracking-tight leading-none">
-        <span className={inverted ? 'text-white' : 'text-[#0F6B3E]'}>ORO</span>{' '}
+        <span className={inverted ? 'text-white' : 'text-[var(--color-oro-700,#0F6B3E)]'}>
+          {primaryWord}
+        </span>{' '}
         <span className={inverted ? 'text-emerald-200 font-semibold' : 'text-[#4B6B5A] font-semibold'}>
-          HOME
+          {secondaryWord}
         </span>
       </span>
     </span>

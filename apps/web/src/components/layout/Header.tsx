@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Building2, Heart, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, User, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '@/features/auth/use-auth';
+import { useSiteConfig } from '@/features/cms/use-site-config';
 import { useWishlist } from '@/features/discovery/use-catalog';
 import { OroLogo } from '@/components/shared/Brand';
 import { cn } from '@/lib/cn';
@@ -10,6 +11,7 @@ export function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { user, logout } = useAuth();
   const { ids } = useWishlist();
+  const { config } = useSiteConfig();
   const location = useLocation();
 
   return (
@@ -26,7 +28,7 @@ export function Header() {
               <Menu className="h-6 w-6" />
             </button>
             <Link to="/" className="flex items-center">
-              <OroLogo />
+              <OroLogo primaryWord={config.brand.primaryWord} secondaryWord={config.brand.secondaryWord} />
             </Link>
           </div>
 
@@ -36,7 +38,7 @@ export function Header() {
               { to: '/search', label: 'Find PGs' },
               { to: '/search?category=boys', label: 'Boys PG' },
               { to: '/search?category=girls', label: 'Girls PG' },
-              { to: '/search?category=co_living', label: 'Co-Living' },
+              { to: '/search?category=co_living', label: 'Unisex' },
               { to: '/assistance', label: 'Free Assistance' },
               { to: '/owner', label: 'List Your PG' },
               { to: '/admin', label: 'Admin' },

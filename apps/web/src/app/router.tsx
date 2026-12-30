@@ -62,6 +62,8 @@ const AuthPage = lazyWithRetry(() =>
 );
 const OwnerPortalPage = lazyWithRetry(() => import('@/features/owner/OwnerPortalPage'));
 const AdminPortalPage = lazyWithRetry(() => import('@/features/admin/AdminPortalPage'));
+const QaSandboxPage = lazyWithRetry(() => import('@/features/qa/QaSandboxPage'));
+const SiteEditorPage = lazyWithRetry(() => import('@/features/cms/SiteEditorPage'));
 
 function RouteLoader() {
   return (
@@ -133,6 +135,43 @@ function RootLayout() {
 }
 
 export const router = createBrowserRouter([
+  // Unlisted standalone routes (zero links anywhere on the live site, noindex/nofollow)
+  {
+    path: '/QA',
+    errorElement: <RouteErrorBoundary />,
+    element: (
+      <Suspense fallback={<RouteLoader />}>
+        <QaSandboxPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/qa',
+    errorElement: <RouteErrorBoundary />,
+    element: (
+      <Suspense fallback={<RouteLoader />}>
+        <QaSandboxPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/Edit',
+    errorElement: <RouteErrorBoundary />,
+    element: (
+      <Suspense fallback={<RouteLoader />}>
+        <SiteEditorPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/edit',
+    errorElement: <RouteErrorBoundary />,
+    element: (
+      <Suspense fallback={<RouteLoader />}>
+        <SiteEditorPage />
+      </Suspense>
+    ),
+  },
   {
     element: <RootLayout />,
     errorElement: <RouteErrorBoundary />,

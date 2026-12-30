@@ -9,13 +9,16 @@ import {
   pgImages,
   pgProperties,
   roomTypes,
+  siteConfig,
 } from '@oro/db';
 import {
   buildSearchCacheKey,
+  DEFAULT_SITE_CONFIG,
   escapeLikePattern,
   LOCKED_CITY,
   normalizePgFilters,
   pgSearchQuerySchema,
+  type SiteConfig,
 } from '@oro/shared';
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -67,6 +70,40 @@ catalogRoutes.get('/cms/banners', async (c) => {
     .where(eq(cmsBanners.isActive, true))
     .orderBy(asc(cmsBanners.sortOrder));
   return c.json({ ok: true, data: rows, meta: { correlationId: c.get('correlationId') } });
+});
+
+catalogRoutes.get('/site-config', async (c) => {
+  const { db, cache } = c.get('deps');
+  const cacheKey = 'site:config:default';
+  const cached = await cache.get<SiteConfig>(cacheKey);
+  if (cached) {
+    c.header('X-Cache', 'HIT');
+    return c.json({ ok: true, data: cached, meta: { correlationId: c.get('correlationId'), cache: 'HIT' } });
+  }
+
+  let merged: SiteConfig = DEFAULT_SITE_CONFIG;
+  try {
+    const [row] = await db.select().from(siteConfig).where(eq(siteConfig.id, 'default')).limit(1);
+    if (row?.configJson && typeof row.configJson === 'object') {
+      const saved = row.configJson as Partial<SiteConfig>;
+      merged = {
+        brand: { ...DEFAULT_SITE_CONFIG.brand, ...saved.brand },
+        hero: { ...DEFAULT_SITE_CONFIG.hero, ...saved.hero },
+        search: { ...DEFAULT_SITE_CONFIG.search, ...saved.search },
+        stats: Array.isArray(saved.stats) && saved.stats.length === 4 ? saved.stats : DEFAULT_SITE_CONFIG.stats,
+        sections: { ...DEFAULT_SITE_CONFIG.sections, ...saved.sections },
+        promos: { ...DEFAULT_SITE_CONFIG.promos, ...saved.promos },
+        assistanceBanner: { ...DEFAULT_SITE_CONFIG.assistanceBanner, ...saved.assistanceBanner },
+        footer: { ...DEFAULT_SITE_CONFIG.footer, ...saved.footer },
+      };
+    }
+  } catch {
+    // Graceful fallback if table hasn't been migrated yet
+  }
+
+  await cache.set(cacheKey, merged, 60);
+  c.header('X-Cache', 'MISS');
+  return c.json({ ok: true, data: merged, meta: { correlationId: c.get('correlationId'), cache: 'MISS' } });
 });
 
 catalogRoutes.get(

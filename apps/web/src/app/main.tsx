@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { AuthProvider } from '@/features/auth/use-auth';
+import { SiteConfigProvider } from '@/features/cms/use-site-config';
 import { WishlistProvider } from '@/features/discovery/use-catalog';
 import { queryClient } from './query-client';
 import { router } from './router';
@@ -11,11 +12,13 @@ import '@/styles/globals.css';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <WishlistProvider>
-          <RouterProvider router={router} />
-        </WishlistProvider>
-      </AuthProvider>
+      <SiteConfigProvider>
+        <AuthProvider>
+          <WishlistProvider>
+            <RouterProvider router={router} />
+          </WishlistProvider>
+        </AuthProvider>
+      </SiteConfigProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

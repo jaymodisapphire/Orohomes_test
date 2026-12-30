@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server';
 import { createDbClient } from '@oro/db';
 import { InMemoryCacheAdapter } from './adapters/cache.ts';
+import { ResendEmailAdapter } from './adapters/email.ts';
 import { StubOtpAdapter } from './adapters/otp.ts';
 import { InMemoryRateLimitAdapter } from './adapters/rate-limit.ts';
 import { createStructuredLogger } from './adapters/telemetry.ts';
@@ -33,6 +34,11 @@ const app = createApp({
   cache: new InMemoryCacheAdapter(2000),
   rateLimiter: new InMemoryRateLimitAdapter(),
   otp: new StubOtpAdapter(),
+  email: new ResendEmailAdapter({
+    apiKey: env.RESEND_API_KEY,
+    fromAddress: env.EMAIL_FROM,
+    isProd: env.NODE_ENV === 'production',
+  }),
   logger,
 });
 

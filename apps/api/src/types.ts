@@ -1,6 +1,7 @@
 import type { AuthActor } from '@oro/shared';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import type { CacheAdapter } from './adapters/cache.ts';
+import type { EmailAdapter } from './adapters/email.ts';
 import type { OtpAdapter } from './adapters/otp.ts';
 import type { RateLimitAdapter } from './adapters/rate-limit.ts';
 import type { Logger } from './adapters/telemetry.ts';
@@ -13,6 +14,7 @@ export interface AppDependencies {
   cache: CacheAdapter;
   rateLimiter: RateLimitAdapter;
   otp: OtpAdapter;
+  email?: EmailAdapter;
   logger: Logger;
 }
 

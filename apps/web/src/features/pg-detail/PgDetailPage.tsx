@@ -1,4 +1,4 @@
-import { calculateBookingQuote, formatINR } from '@oro/shared';
+import { calculateBookingQuote, formatGenderLabel, formatINR } from '@oro/shared';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -123,8 +123,8 @@ export function PgDetailPage() {
               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
               {Number(pg.ratingAvg).toFixed(1)} ({pg.reviewCount} reviews)
             </span>
-            <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold capitalize backdrop-blur-xs">
-              {pg.genderPolicy.replace('_', '-')}
+            <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold backdrop-blur-xs">
+              {formatGenderLabel(pg.genderPolicy)}
             </span>
           </div>
           <h1 className="mt-2 font-display text-2xl font-extrabold sm:text-3xl">{pg.name}</h1>

@@ -5,7 +5,7 @@ import { AppError } from './lib/errors.ts';
 import { correlationIdMiddleware } from './middleware/correlation-id.ts';
 import { rateLimit } from './middleware/rate-limit.ts';
 import { buildCorsMiddleware, buildSecurityHeadersMiddleware } from './middleware/security.ts';
-import { adminRoutes } from './modules/admin/routes.ts';
+import { adminRoutes, adminUnlockRoutes } from './modules/admin/routes.ts';
 import { authRoutes } from './modules/auth/routes.ts';
 import { bookingRoutes } from './modules/bookings/routes.ts';
 import { healthRoutes } from './modules/health/routes.ts';
@@ -47,6 +47,7 @@ export function createApp(deps: AppDependencies) {
   v1.route('/', userActionRoutes);
   v1.route('/bookings', bookingRoutes);
   v1.route('/owner', ownerRoutes);
+  v1.route('/admin', adminUnlockRoutes);
   v1.route('/admin', adminRoutes);
 
   app.route('/api/v1', v1);

@@ -112,6 +112,31 @@ export function stableRequestHash(body: unknown): string {
   return sha256Hex(JSON.stringify(body ?? null));
 }
 
+/**
+ * Constant-time string comparison (prevents timing attacks on passwords / OTP hashes).
+ */
+export function safeEqualStrings(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ba = enc.encode(a);
+  const bb = enc.encode(b);
+  const len = Math.max(ba.length, bb.length);
+  let diff = ba.length ^ bb.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (ba[i] ?? 0) ^ (bb[i] ?? 0);
+  }
+  return diff === 0;
+}
+
+/**
+ * Generates a cryptographically secure 6-digit numeric OTP using Web Crypto CSPRNG.
+ */
+export function generateSixDigitOtp(): string {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  const code = (buf[0] ?? 0) % 1_000_000;
+  return String(code).padStart(6, '0');
+}
+
 export interface AccessTokenClaims {
   sub: string;
   roles: Role[];

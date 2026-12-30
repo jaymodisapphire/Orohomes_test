@@ -10,3 +10,4 @@ export * from './schemas/common.ts';
 export * from './schemas/auth.ts';
 export * from './schemas/pg.ts';
 export * from './schemas/booking.ts';
+export * from './schemas/site-config.ts';

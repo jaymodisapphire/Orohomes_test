@@ -22,6 +22,7 @@ let db: any;
 let app: ReturnType<typeof createApp>;
 let rateLimiter: InMemoryRateLimitAdapter;
 let cache: InMemoryCacheAdapter;
+let capturedOtp = '';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function readJson(res: Response): Promise<any> {
@@ -52,6 +53,8 @@ beforeAll(async () => {
     JWT_ACCESS_SECRET: 'test_secret_oro_home_super_secure_key_min_32_chars',
     ARGON2_MEMORY_KIB: '16384',
     ARGON2_TIME_COST: '2',
+    ADMIN_EMAIL: 'envadmin@orohome.in',
+    ADMIN_PASSWORD: 'EnvAdminStrongPassword!99',
     RATE_LIMIT_GLOBAL_PER_MIN: '500',
     RATE_LIMIT_AUTH_PER_MIN: '40',
     RATE_LIMIT_SEARCH_PER_MIN: '100',
@@ -63,6 +66,13 @@ beforeAll(async () => {
     cache,
     rateLimiter,
     otp: new StubOtpAdapter(),
+    email: {
+      async send(msg) {
+        const m = msg.text.match(/\b(\d{6})\b/);
+        if (m?.[1]) capturedOtp = m[1];
+        return { sent: true, provider: 'test_capture' };
+      },
+    },
     logger: createStructuredLogger('oro-home-api-test', true),
   });
 });
@@ -368,5 +378,93 @@ describe('ORO HOME API v1 integration tests (real PostgreSQL via PGlite)', () =>
     expect(json.data.totalRequests).toBeGreaterThan(0);
     expect(typeof json.data.latencyMs.p95).toBe('number');
     expect(json.data.cacheHits).toBeGreaterThanOrEqual(1);
+  });
+
+  it('supports email OTP forgot-password reset and revokes old sessions', async () => {
+    capturedOtp = '';
+    const loginBefore = await loginAs('student1@orohome.in');
+    const oldRefresh = loginBefore.json.data.refreshToken;
+
+    const reqOtp = await app.request('/api/v1/auth/forgot-password/request', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'student1@orohome.in' }),
+    });
+    expect(reqOtp.status).toBe(200);
+    expect(capturedOtp).toMatch(/^\d{6}$/);
+
+    // Wrong OTP rejected
+    const badOtp = await app.request('/api/v1/auth/forgot-password/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'student1@orohome.in', otp: '000000', newPassword: 'NewStrongPassword99' }),
+    });
+    expect(badOtp.status).toBe(400);
+
+    // Valid OTP resets password & kills old refresh token
+    const okReset = await app.request('/api/v1/auth/forgot-password/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'student1@orohome.in', otp: capturedOtp, newPassword: 'NewStrongPassword99' }),
+    });
+    expect(okReset.status).toBe(200);
+
+    const oldSessionCheck = await app.request('/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken: oldRefresh, platform: 'android' }),
+    });
+    expect(oldSessionCheck.status).toBe(401);
+
+    const newLogin = await app.request('/api/v1/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'student1@orohome.in', password: 'NewStrongPassword99', platform: 'android' }),
+    });
+    expect(newLogin.status).toBe(200);
+  });
+
+  it('unlocks /Edit CMS strictly via ADMIN_PASSWORD secret and blocks XSS URLs', async () => {
+    const badUnlock = await app.request('/api/v1/admin/unlock-editor', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'WrongAdminPassword' }),
+    });
+    expect(badUnlock.status).toBe(401);
+
+    const okUnlock = await app.request('/api/v1/admin/unlock-editor', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'EnvAdminStrongPassword!99' }),
+    });
+    expect(okUnlock.status).toBe(200);
+    const unlockJson = await readJson(okUnlock);
+    const adminToken = unlockJson.data.accessToken;
+
+    const current = await readJson(await app.request('/api/v1/site-config'));
+    const xssPayload = {
+      ...current.data,
+      assistanceBanner: { ...current.data.assistanceBanner, ctaHref: 'javascript:alert(1)' },
+    };
+    const xssRes = await app.request('/api/v1/admin/site-config', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify(xssPayload),
+    });
+    expect(xssRes.status).toBe(400);
+
+    const validPayload = {
+      ...current.data,
+      footer: { ...current.data.footer, col1Unisex: 'Unisex PG Ahmedabad' },
+    };
+    const saveRes = await app.request('/api/v1/admin/site-config', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify(validPayload),
+    });
+    expect(saveRes.status).toBe(200);
+
+    const after = await readJson(await app.request('/api/v1/site-config'));
+    expect(after.data.footer.col1Unisex).toBe('Unisex PG Ahmedabad');
   });
 });

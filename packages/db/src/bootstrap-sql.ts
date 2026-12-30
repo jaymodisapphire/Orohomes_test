@@ -411,4 +411,26 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idempotency_keys_scope_uniq ON idempotency_keys(user_id, key, method, path);
 CREATE INDEX IF NOT EXISTS idempotency_keys_expires_idx ON idempotency_keys(expires_at);
+
+CREATE TABLE IF NOT EXISTS password_reset_otps (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email varchar(160) NOT NULL,
+  otp_hash varchar(64) NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  max_attempts integer NOT NULL DEFAULT 5,
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS password_reset_otps_email_created_idx ON password_reset_otps(email, created_at);
+CREATE INDEX IF NOT EXISTS password_reset_otps_expires_idx ON password_reset_otps(expires_at);
+
+CREATE TABLE IF NOT EXISTS site_config (
+  id varchar(32) PRIMARY KEY DEFAULT 'default',
+  config_json jsonb NOT NULL DEFAULT '{}'::jsonb,
+  version integer NOT NULL DEFAULT 1,
+  updated_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 `;

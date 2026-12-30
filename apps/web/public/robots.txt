@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /QA
+Disallow: /qa
+Disallow: /Edit
+Disallow: /edit
+Disallow: /admin
+Disallow: /owner

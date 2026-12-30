@@ -30,6 +30,12 @@ const apiEnvSchema = z.object({
   RATE_LIMIT_GLOBAL_PER_MIN: z.coerce.number().int().min(1).default(120),
   RATE_LIMIT_AUTH_PER_MIN: z.coerce.number().int().min(1).default(15),
   RATE_LIMIT_SEARCH_PER_MIN: z.coerce.number().int().min(1).default(60),
+  // Server-only admin override credentials (configure in Cloudflare Secrets — NEVER in VITE_*)
+  ADMIN_EMAIL: z.string().trim().toLowerCase().email().optional(),
+  ADMIN_PASSWORD: z.string().min(8).max(128).optional(),
+  // Optional transactional email provider for Email OTP Forgot Password
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().min(3).optional(),
 });
 
 export type ApiEnv = Omit<z.infer<typeof apiEnvSchema>, 'COOKIE_SECURE'> & {

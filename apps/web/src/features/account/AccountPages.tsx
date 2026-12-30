@@ -1,6 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { formatINR, loginSchema } from '@oro/shared';
-import { Calendar, CheckCircle2, FileUp, Heart, LogOut, ShieldCheck } from 'lucide-react';
+import {
+  forgotPasswordRequestSchema,
+  forgotPasswordVerifySchema,
+  formatINR,
+  loginSchema,
+} from '@oro/shared';
+import { ArrowLeft, Calendar, CheckCircle2, FileUp, Heart, KeyRound, LogOut, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
@@ -45,7 +50,7 @@ export function WishlistPage() {
 }
 
 export function AccountPage() {
-  const { user, logout, demoSignIn } = useAuth();
+  const { user, logout } = useAuth();
   const visits = JSON.parse(window.localStorage.getItem('oro_visits') ?? '[]') as {
     id: string; pgName: string; locality: string; preferredDate: string; timeSlot: string; status: string;
   }[];
@@ -74,18 +79,9 @@ export function AccountPage() {
               <LogOut className="h-3.5 w-3.5" /> Sign Out
             </button>
           ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => demoSignIn('user')}
-                className="rounded-xl bg-[#0F6B3E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0D5934]"
-              >
-                Preview as Student
-              </button>
-              <Link to="/auth" className="rounded-xl border border-[#0F6B3E] px-3.5 py-2 text-xs font-bold text-[#0F6B3E]">
-                Sign In
-              </Link>
-            </>
+            <Link to="/auth" className="rounded-xl bg-[#0F6B3E] px-4 py-2 text-xs font-bold text-white hover:bg-[#0D5934]">
+              Sign In
+            </Link>
           )}
         </div>
       </div>
@@ -169,7 +165,7 @@ export function AssistancePage() {
     defaultValues: { genderPolicy: 'boys' },
   });
 
-  const onSubmit = async (values: z.infer<typeof assistSchema>) => {
+  const onSubmit = async (values: z.output<typeof assistSchema>) => {
     try {
       await apiRequest('/assistance-tickets', {
         method: 'POST',
@@ -240,7 +236,7 @@ export function AssistancePage() {
                   <select {...register('genderPolicy')} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0F6B3E]">
                     <option value="boys">Boys PG</option>
                     <option value="girls">Girls PG</option>
-                    <option value="co_living">Co-Living</option>
+                    <option value="co_living">Unisex PG</option>
                   </select>
                 </label>
               </div>
@@ -261,11 +257,20 @@ export function AssistancePage() {
   );
 }
 
+/**
+ * Production Auth Page:
+ * - Standard Sign In (strict server-side password check; NO preview/demo bypass buttons!)
+ * - Email-based 6-digit OTP Forgot Password recovery (2-step flow)
+ */
 export function AuthPage() {
   const navigate = useNavigate();
-  const { login, demoSignIn } = useAuth();
+  const { login } = useAuth();
+  const [mode, setMode] = useState<'login' | 'forgot_request' | 'forgot_verify' | 'forgot_done'>('login');
+  const [resetEmail, setResetEmail] = useState('');
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const { register, handleSubmit, formState: { isSubmitting } } = useForm<
+
+  const loginForm = useForm<
     z.input<typeof loginSchema>,
     unknown,
     z.output<typeof loginSchema>
@@ -274,57 +279,223 @@ export function AuthPage() {
     defaultValues: { platform: 'web' },
   });
 
-  const onSubmit = async (values: z.infer<typeof loginSchema>) => {
+  const reqForm = useForm<z.infer<typeof forgotPasswordRequestSchema>>({
+    resolver: zodResolver(forgotPasswordRequestSchema),
+  });
+
+  const verifyForm = useForm<z.infer<typeof forgotPasswordVerifySchema>>({
+    resolver: zodResolver(forgotPasswordVerifySchema),
+  });
+
+  const onLogin = async (values: z.output<typeof loginSchema>) => {
     setErrorMsg(null);
     try {
-      await login(values.email, values.password);
-      navigate('/account');
+      const user = await login(values.email, values.password);
+      if (user.roles.includes('super_admin') || user.roles.includes('admin')) {
+        navigate('/admin');
+      } else if (user.roles.includes('owner') || user.roles.includes('caretaker')) {
+        navigate('/owner');
+      } else {
+        navigate('/account');
+      }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to reach auth API — use quick preview buttons below.');
+      setErrorMsg(err instanceof Error ? err.message : 'Invalid email or password');
+    }
+  };
+
+  const onRequestOtp = async (values: z.infer<typeof forgotPasswordRequestSchema>) => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const res = await apiRequest<{ message: string }>('/auth/forgot-password/request', {
+        method: 'POST',
+        body: { email: values.email },
+      });
+      setResetEmail(values.email);
+      verifyForm.setValue('email', values.email);
+      setInfoMsg(res.message);
+      setMode('forgot_verify');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to send OTP right now');
+    }
+  };
+
+  const onVerifyReset = async (values: z.infer<typeof forgotPasswordVerifySchema>) => {
+    setErrorMsg(null);
+    try {
+      await apiRequest('/auth/forgot-password/verify', {
+        method: 'POST',
+        body: values,
+      });
+      setMode('forgot_done');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Invalid or expired OTP');
     }
   };
 
   return (
     <div className="mx-auto max-w-md px-4 py-10">
       <div className="rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm">
-        <h1 className="font-display text-2xl font-extrabold text-slate-900">Sign In to ORO HOME</h1>
-        <p className="mt-1 text-xs text-slate-500">
-          Argon2id secured · JWT Bearer + rotating HttpOnly refresh cookie
-        </p>
+        {mode === 'login' && (
+          <>
+            <h1 className="font-display text-2xl font-extrabold text-slate-900">Sign In to ORO HOME</h1>
+            <p className="mt-1 text-xs text-slate-500">
+              Secured with encrypted hashing · JWT Bearer + rotating HttpOnly session
+            </p>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4">
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">Email</span>
-            <input type="email" {...register('email')} placeholder="student1@orohome.in" className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#0F6B3E]" />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-700">Password</span>
-            <input type="password" {...register('password')} placeholder="••••••••" className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#0F6B3E]" />
-          </label>
-          {errorMsg && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{errorMsg}</p>}
-          <button type="submit" disabled={isSubmitting} className="w-full rounded-xl bg-[#0F6B3E] py-3 text-sm font-bold text-white hover:bg-[#0D5934] disabled:opacity-60">
-            {isSubmitting ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
-
-        <div className="mt-6 border-t border-slate-100 pt-4">
-          <p className="mb-2 text-center text-[11px] font-semibold text-slate-500">Instant UI Preview Roles</p>
-          <div className="grid grid-cols-3 gap-2">
-            {(['user', 'owner', 'admin'] as const).map((r) => (
+            <form onSubmit={loginForm.handleSubmit(onLogin)} className="mt-5 space-y-4">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">Email</span>
+                <input
+                  type="email"
+                  autoComplete="email"
+                  {...loginForm.register('email')}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#0F6B3E] focus:ring-2 focus:ring-emerald-100"
+                />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-700">Password</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrorMsg(null);
+                      setMode('forgot_request');
+                    }}
+                    className="text-xs font-semibold text-[#0F6B3E] hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  {...loginForm.register('password')}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#0F6B3E] focus:ring-2 focus:ring-emerald-100"
+                />
+              </label>
+              {errorMsg && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{errorMsg}</p>}
               <button
-                key={r}
-                type="button"
-                onClick={() => {
-                  demoSignIn(r);
-                  navigate(r === 'owner' ? '/owner' : r === 'admin' ? '/admin' : '/account');
-                }}
-                className="rounded-xl border border-emerald-200 bg-emerald-50 py-2 text-xs font-bold capitalize text-[#0F6B3E] hover:bg-[#0F6B3E] hover:text-white"
+                type="submit"
+                disabled={loginForm.formState.isSubmitting}
+                className="w-full rounded-xl bg-[#0F6B3E] py-3 text-sm font-bold text-white transition hover:bg-[#0D5934] disabled:opacity-60"
               >
-                {r}
+                {loginForm.formState.isSubmitting ? 'Signing in...' : 'Sign In'}
               </button>
-            ))}
+            </form>
+          </>
+        )}
+
+        {mode === 'forgot_request' && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg(null);
+                setMode('login');
+              }}
+              className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-[#0F6B3E]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to Sign In
+            </button>
+            <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-[#0F6B3E]">
+              <KeyRound className="h-5 w-5" />
+            </div>
+            <h1 className="font-display text-xl font-extrabold text-slate-900">Reset Password via Email OTP</h1>
+            <p className="mt-1 text-xs text-slate-500">
+              We&apos;ll send a single-use 6-digit OTP valid for 10 minutes.
+            </p>
+            <form onSubmit={reqForm.handleSubmit(onRequestOtp)} className="mt-4 space-y-4">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">Registered Email</span>
+                <input
+                  type="email"
+                  {...reqForm.register('email')}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#0F6B3E]"
+                />
+                {reqForm.formState.errors.email && (
+                  <p className="text-xs text-rose-600">{reqForm.formState.errors.email.message}</p>
+                )}
+              </label>
+              {errorMsg && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{errorMsg}</p>}
+              <button
+                type="submit"
+                disabled={reqForm.formState.isSubmitting}
+                className="w-full rounded-xl bg-[#0F6B3E] py-3 text-sm font-bold text-white hover:bg-[#0D5934] disabled:opacity-60"
+              >
+                {reqForm.formState.isSubmitting ? 'Sending OTP...' : 'Send 6-Digit OTP'}
+              </button>
+            </form>
+          </>
+        )}
+
+        {mode === 'forgot_verify' && (
+          <>
+            <h1 className="font-display text-xl font-extrabold text-slate-900">Enter Email OTP</h1>
+            {infoMsg && <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-[#0F6B3E]">{infoMsg}</p>}
+            <form onSubmit={verifyForm.handleSubmit(onVerifyReset)} className="mt-4 space-y-4">
+              <input type="hidden" value={resetEmail} {...verifyForm.register('email')} />
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">6-Digit OTP Code</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  {...verifyForm.register('otp')}
+                  placeholder="123456"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-center font-mono text-lg font-bold tracking-[0.4em] outline-none focus:border-[#0F6B3E]"
+                />
+                {verifyForm.formState.errors.otp && (
+                  <p className="text-xs text-rose-600">{verifyForm.formState.errors.otp.message}</p>
+                )}
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700">New Strong Password</span>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  {...verifyForm.register('newPassword')}
+                  placeholder="Min 8 chars, upper, lower & digit"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#0F6B3E]"
+                />
+                {verifyForm.formState.errors.newPassword && (
+                  <p className="text-xs text-rose-600">{verifyForm.formState.errors.newPassword.message}</p>
+                )}
+              </label>
+              {errorMsg && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{errorMsg}</p>}
+              <button
+                type="submit"
+                disabled={verifyForm.formState.isSubmitting}
+                className="w-full rounded-xl bg-[#0F6B3E] py-3 text-sm font-bold text-white hover:bg-[#0D5934] disabled:opacity-60"
+              >
+                {verifyForm.formState.isSubmitting ? 'Resetting...' : 'Verify OTP & Reset Password'}
+              </button>
+            </form>
+          </>
+        )}
+
+        {mode === 'forgot_done' && (
+          <div className="py-4 text-center">
+            <CheckCircle2 className="mx-auto mb-2 h-12 w-12 text-[#0F6B3E]" />
+            <h1 className="font-display text-xl font-extrabold text-slate-900">Password Updated!</h1>
+            <p className="mt-1 text-xs text-slate-600">
+              All previous sessions were signed out for your security.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg(null);
+                setMode('login');
+              }}
+              className="mt-5 w-full rounded-xl bg-[#0F6B3E] py-3 text-sm font-bold text-white"
+            >
+              Sign In Now
+            </button>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

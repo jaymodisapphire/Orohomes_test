@@ -23,37 +23,9 @@ interface AuthContextValue {
     businessName?: string;
   }) => Promise<AuthUser>;
   logout: () => Promise<void>;
-  demoSignIn: (role: 'user' | 'owner' | 'admin') => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-const DEMO_USERS: Record<'user' | 'owner' | 'admin', AuthUser> = {
-  user: {
-    id: 'demo-student-1',
-    fullName: 'Aarav Mehta',
-    email: 'student1@orohome.in',
-    phone: '+919825000031',
-    roles: ['user'],
-    ownerProfileId: null,
-  },
-  owner: {
-    id: 'demo-owner-1',
-    fullName: 'Rajesh Patel',
-    email: 'owner1@orohome.in',
-    phone: '+919825000011',
-    roles: ['owner'],
-    ownerProfileId: 'demo-op-1',
-  },
-  admin: {
-    id: 'demo-admin-1',
-    fullName: 'Neha Shah (Ops)',
-    email: 'ops@orohome.in',
-    phone: '+919825000002',
-    roles: ['admin'],
-    ownerProfileId: null,
-  },
-};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -98,12 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const demoSignIn = useCallback((role: 'user' | 'owner' | 'admin') => {
-    setUser(DEMO_USERS[role]);
-  }, []);
-
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, demoSignIn }}>
+    <AuthContext.Provider value={{ user, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

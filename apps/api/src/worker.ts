@@ -2,6 +2,7 @@ import { Pool } from '@neondatabase/serverless';
 import * as schema from '@oro/db/schema';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import { InMemoryCacheAdapter } from './adapters/cache.ts';
+import { ResendEmailAdapter } from './adapters/email.ts';
 import { StubOtpAdapter } from './adapters/otp.ts';
 import { InMemoryRateLimitAdapter } from './adapters/rate-limit.ts';
 import { createStructuredLogger } from './adapters/telemetry.ts';
@@ -20,6 +21,10 @@ export interface WorkerEnv {
   RATE_LIMIT_GLOBAL_PER_MIN?: string;
   RATE_LIMIT_AUTH_PER_MIN?: string;
   RATE_LIMIT_SEARCH_PER_MIN?: string;
+  ADMIN_EMAIL?: string;
+  ADMIN_PASSWORD?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
 }
 
 // Isolate-scoped lightweight adapters (safe across warm Worker invocations)
@@ -42,6 +47,16 @@ export default {
       RATE_LIMIT_GLOBAL_PER_MIN: envBindings.RATE_LIMIT_GLOBAL_PER_MIN,
       RATE_LIMIT_AUTH_PER_MIN: envBindings.RATE_LIMIT_AUTH_PER_MIN,
       RATE_LIMIT_SEARCH_PER_MIN: envBindings.RATE_LIMIT_SEARCH_PER_MIN,
+      ADMIN_EMAIL: envBindings.ADMIN_EMAIL,
+      ADMIN_PASSWORD: envBindings.ADMIN_PASSWORD,
+      RESEND_API_KEY: envBindings.RESEND_API_KEY,
+      EMAIL_FROM: envBindings.EMAIL_FROM,
+    });
+
+    const email = new ResendEmailAdapter({
+      apiKey: env.RESEND_API_KEY,
+      fromAddress: env.EMAIL_FROM,
+      isProd: env.NODE_ENV === 'production',
     });
 
     // Neon WebSocket Pool supports interactive db.transaction() + SELECT ... FOR UPDATE on Workers!
@@ -56,6 +71,7 @@ export default {
         cache: sharedCache,
         rateLimiter: sharedRateLimiter,
         otp: sharedOtp,
+        email,
         logger: sharedLogger,
       });
       return await app.fetch(request);

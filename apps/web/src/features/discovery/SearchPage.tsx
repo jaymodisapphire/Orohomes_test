@@ -96,10 +96,10 @@ export function SearchPage() {
             className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 outline-none focus:border-[#0F6B3E]"
             aria-label="Filter by gender policy"
           >
-            <option value="any">Boys / Girls / Co-Living</option>
+            <option value="any">Boys / Girls / Unisex</option>
             <option value="boys">Boys Only</option>
             <option value="girls">Girls Only</option>
-            <option value="co_living">Co-Living</option>
+            <option value="co_living">Unisex</option>
           </select>
 
           <select

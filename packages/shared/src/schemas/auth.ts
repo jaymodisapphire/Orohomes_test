@@ -45,6 +45,21 @@ export const otpVerifySchema = z.object({
   platform: z.enum(CLIENT_PLATFORMS).default('web'),
 });
 
+export const forgotPasswordRequestSchema = z.object({
+  email: emailSchema,
+});
+
+export const forgotPasswordVerifySchema = z.object({
+  email: emailSchema,
+  otp: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit OTP sent to your email'),
+  newPassword: passwordSchema,
+});
+
+export const adminUnlockSchema = z.object({
+  email: emailSchema.optional(),
+  password: z.string().min(1, 'Admin password is required').max(128),
+});
+
 export const userSummarySchema = z.object({
   id: z.string().uuid(),
   fullName: z.string(),
