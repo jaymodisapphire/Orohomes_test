@@ -142,17 +142,17 @@ export function HomePage() {
         >
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {/* Location locked to Ahmedabad + locality selector */}
-            <label className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-[#F8FBF9] px-3 py-2.5 transition focus-within:border-[#0F6B3E] focus-within:ring-2 focus-within:ring-emerald-100">
-              <MapPin className="h-5 w-5 shrink-0 text-[#0F6B3E]" />
+            <label className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-[#F8FBF9] px-2.5 py-2.5 transition focus-within:border-[#0F6B3E] focus-within:ring-2 focus-within:ring-emerald-100 sm:gap-2.5 sm:px-3">
+              <MapPin className="h-4.5 w-4.5 shrink-0 text-[#0F6B3E] sm:h-5 sm:w-5" />
               <div className="min-w-0 flex-1">
-                <span className="block text-[10px] font-medium text-slate-500">Location · Ahmedabad</span>
+                <span className="block truncate text-[10px] font-medium text-slate-500">Location · Ahmedabad</span>
                 <select
                   value={locality}
                   onChange={(e) => setLocality(e.target.value)}
-                  className="w-full truncate bg-transparent text-sm font-bold text-slate-900 outline-none"
+                  className="w-full bg-transparent pr-1 text-xs font-bold text-slate-900 outline-none sm:text-sm"
                   aria-label="Select Ahmedabad locality"
                 >
-                  <option value="">All Ahmedabad</option>
+                  <option value="">All Areas</option>
                   {localities.map((loc) => (
                     <option key={loc.slug} value={loc.slug}>
                       {loc.name}

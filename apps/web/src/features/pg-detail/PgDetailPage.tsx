@@ -129,8 +129,12 @@ export function PgDetailPage() {
           </div>
           <h1 className="mt-2 font-display text-2xl font-extrabold sm:text-3xl">{pg.name}</h1>
           <p className="mt-0.5 flex items-center gap-1 text-sm text-emerald-100">
-            <MapPin className="h-4 w-4" />
-            {pg.addressLine ? `${pg.addressLine}, ` : ''}{pg.localityName}, Ahmedabad {pg.pincode ?? ''}
+            <MapPin className="h-4 w-4 shrink-0" />
+            {pg.addressLine
+              ? pg.addressLine.toLowerCase().includes(pg.localityName.toLowerCase())
+                ? `${pg.addressLine}, Ahmedabad ${pg.pincode ?? ''}`
+                : `${pg.addressLine}, ${pg.localityName}, Ahmedabad ${pg.pincode ?? ''}`
+              : `${pg.localityName}, Ahmedabad ${pg.pincode ?? ''}`}
           </p>
         </div>
 
@@ -298,7 +302,14 @@ export function PgDetailPage() {
               <span className="text-sm font-medium text-slate-500"> /month</span>
             </p>
             <p className="mt-1 text-xs font-medium text-emerald-700">
-              {pg.availableBedsCount} beds available now
+              {(() => {
+                const liveCount = (pg.rooms ?? []).reduce(
+                  (sum, r) => sum + r.beds.filter((b) => b.status === 'available').length,
+                  0,
+                );
+                const count = (pg.rooms ?? []).length > 0 ? liveCount : pg.availableBedsCount;
+                return `${count} bed${count === 1 ? '' : 's'} available now`;
+              })()}
             </p>
 
             {reserveDone ? (

@@ -59,13 +59,18 @@ export function usePgSearch(params: SearchFilterParams) {
           (PgCardDto & { coverImage?: { cdnUrl: string } | null })[]
         >(`/pgs?${sp.toString()}`);
         if (Array.isArray(res) && res.length > 0) {
-          return res.map((item) => ({
-            ...item,
-            coverImageUrl:
-              item.coverImage?.cdnUrl ||
-              CATALOG_FALLBACK_PGS.find((f) => f.slug === item.slug)?.coverImageUrl ||
-              CATALOG_FALLBACK_PGS[0]!.coverImageUrl,
-          }));
+          return res.map((item) => {
+            const fallback = CATALOG_FALLBACK_PGS.find((f) => f.slug === item.slug);
+            const rawUrl = item.coverImage?.cdnUrl;
+            const resolvedUrl =
+              rawUrl && rawUrl.startsWith('http')
+                ? rawUrl
+                : fallback?.coverImageUrl || CATALOG_FALLBACK_PGS[0]!.coverImageUrl;
+            return {
+              ...item,
+              coverImageUrl: resolvedUrl,
+            };
+          });
         }
         return filterCatalogLocally(CATALOG_FALLBACK_PGS, params);
       } catch {
@@ -100,10 +105,27 @@ export function usePgDetail(slugOrId: string) {
       try {
         const raw = await apiRequest<Record<string, unknown>>(`/pgs/${encodeURIComponent(slugOrId)}`);
         const fallback = CATALOG_FALLBACK_PGS.find((p) => p.slug === slugOrId || p.id === slugOrId);
+        const localityObj = raw.locality as { name?: string; slug?: string } | undefined;
+        const imagesArr = raw.images as { cdnUrl?: string; isCover?: boolean }[] | undefined;
+        const coverFromApi = imagesArr?.find((i) => i.isCover)?.cdnUrl ?? imagesArr?.[0]?.cdnUrl;
+        const apiRooms = raw.roomTypes as PgCardDto['rooms'] | undefined;
+        const resolvedCover =
+          coverFromApi && coverFromApi.startsWith('http')
+            ? coverFromApi
+            : fallback?.coverImageUrl ?? CATALOG_FALLBACK_PGS[0]!.coverImageUrl;
         return {
           ...fallback,
           ...(raw as Partial<PgCardDto>),
-          coverImageUrl: fallback?.coverImageUrl ?? CATALOG_FALLBACK_PGS[0]!.coverImageUrl,
+          localityName: localityObj?.name ?? fallback?.localityName ?? 'Ahmedabad',
+          localitySlug: localityObj?.slug ?? fallback?.localitySlug ?? 'ahmedabad',
+          coverImageUrl: resolvedCover,
+          rooms: Array.isArray(apiRooms) && apiRooms.length > 0 ? apiRooms : fallback?.rooms,
+          foodMenu:
+            (raw.foodMenuJson as PgCardDto['foodMenu']) ?? fallback?.foodMenu,
+          houseRules:
+            (raw.houseRulesJson as PgCardDto['houseRules']) ?? fallback?.houseRules,
+          nearbyLandmarks:
+            (raw.nearbyLandmarksJson as PgCardDto['nearbyLandmarks']) ?? fallback?.nearbyLandmarks,
         } as PgCardDto;
       } catch {
         const found = CATALOG_FALLBACK_PGS.find((p) => p.slug === slugOrId || p.id === slugOrId);
