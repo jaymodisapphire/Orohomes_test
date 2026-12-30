@@ -7,9 +7,15 @@ compatibility_flags = ["nodejs_compat"]
 NODE_ENV = "production"
 COOKIE_SECURE = "true"
 COOKIE_SAME_SITE = "none"
+CORS_ALLOWED_ORIGINS = "https://orohomes-test.vercel.app,http://localhost:5173"
 RATE_LIMIT_GLOBAL_PER_MIN = "120"
 RATE_LIMIT_AUTH_PER_MIN = "15"
 RATE_LIMIT_SEARCH_PER_MIN = "60"
+
+[observability]
+enabled = false
+head_sampling_rate = 1
+redact_query_string = false
 
 [observability.logs]
 enabled = true
@@ -25,7 +31,6 @@ persist = true
 [observability.issues]
 enabled = true
 
-# Secrets (upload via `wrangler secret put` — NEVER commit values!):
-#   wrangler secret put DATABASE_URL
-#   wrangler secret put JWT_ACCESS_SECRET
-#   wrangler secret put CORS_ALLOWED_ORIGINS
+# Secrets (configured in Cloudflare Dashboard -> Variables and secrets — NEVER commit values!):
+#   DATABASE_URL
+#   JWT_ACCESS_SECRET
