@@ -12,23 +12,11 @@ RATE_LIMIT_GLOBAL_PER_MIN = "120"
 RATE_LIMIT_AUTH_PER_MIN = "15"
 RATE_LIMIT_SEARCH_PER_MIN = "60"
 
-[observability]
-enabled = false
-head_sampling_rate = 1
-redact_query_string = false
-
 [observability.logs]
 enabled = true
-head_sampling_rate = 1
 invocation_logs = true
-persist = true
 
 [observability.traces]
-enabled = true
-head_sampling_rate = 1
-persist = true
-
-[observability.issues]
 enabled = true
 
 # Secrets (configured in Cloudflare Dashboard -> Variables and secrets — NEVER commit values!):
