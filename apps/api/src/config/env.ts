@@ -33,8 +33,10 @@ const apiEnvSchema = z.object({
   // Server-only admin override credentials (configure in Cloudflare Secrets — NEVER in VITE_*)
   ADMIN_EMAIL: z.string().trim().toLowerCase().email().optional(),
   ADMIN_PASSWORD: z.string().min(8).max(128).optional(),
-  // Optional transactional email provider for Email OTP Forgot Password
+  // Optional transactional email providers for Email OTP Forgot Password
   RESEND_API_KEY: z.string().min(1).optional(),
+  GMAIL_USER: z.string().trim().toLowerCase().email().optional(),
+  GMAIL_APP_PASSWORD: z.string().min(16).max(64).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
 });
 

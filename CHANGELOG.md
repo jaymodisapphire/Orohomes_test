@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file following [Semantic Versioning](https://semver.org/).
 
+## [v0.2.1] — 2026-12-30
+
+### Added
+- **Gmail SMTPS Workers Adapter (`GmailSmtpWorkersAdapter`)**: Zero-dependency implicit-TLS SMTPS client (`smtp.gmail.com:465` via `cloudflare:sockets`) sending Email OTP Forgot Password messages with sender display name **`Orohomes`**, CRLF header-injection protection, and base64 MIME encoding.
+- Added server-only `GMAIL_USER` & `GMAIL_APP_PASSWORD` env bindings (never committed; configure strictly inside Cloudflare Workers encrypted secrets).
+
+---
+
 ## [v0.2.0] — 2026-12-30
 
 ### Security

@@ -22,3 +22,8 @@ enabled = true
 # Secrets (configured in Cloudflare Dashboard -> Variables and secrets — NEVER commit values!):
 #   DATABASE_URL
 #   JWT_ACCESS_SECRET
+#   ADMIN_EMAIL
+#   ADMIN_PASSWORD
+#   GMAIL_USER
+#   GMAIL_APP_PASSWORD
+#   EMAIL_FROM   (optional — defaults to "Orohomes <GMAIL_USER>")

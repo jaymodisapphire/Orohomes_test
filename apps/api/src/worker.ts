@@ -2,7 +2,7 @@ import { Pool } from '@neondatabase/serverless';
 import * as schema from '@oro/db/schema';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import { InMemoryCacheAdapter } from './adapters/cache.ts';
-import { ResendEmailAdapter } from './adapters/email.ts';
+import { GmailSmtpWorkersAdapter, ResendEmailAdapter, type EmailAdapter } from './adapters/email.ts';
 import { StubOtpAdapter } from './adapters/otp.ts';
 import { InMemoryRateLimitAdapter } from './adapters/rate-limit.ts';
 import { createStructuredLogger } from './adapters/telemetry.ts';
@@ -24,6 +24,8 @@ export interface WorkerEnv {
   ADMIN_EMAIL?: string;
   ADMIN_PASSWORD?: string;
   RESEND_API_KEY?: string;
+  GMAIL_USER?: string;
+  GMAIL_APP_PASSWORD?: string;
   EMAIL_FROM?: string;
 }
 
@@ -50,14 +52,26 @@ export default {
       ADMIN_EMAIL: envBindings.ADMIN_EMAIL,
       ADMIN_PASSWORD: envBindings.ADMIN_PASSWORD,
       RESEND_API_KEY: envBindings.RESEND_API_KEY,
+      GMAIL_USER: envBindings.GMAIL_USER,
+      GMAIL_APP_PASSWORD: envBindings.GMAIL_APP_PASSWORD,
       EMAIL_FROM: envBindings.EMAIL_FROM,
     });
 
-    const email = new ResendEmailAdapter({
-      apiKey: env.RESEND_API_KEY,
-      fromAddress: env.EMAIL_FROM,
-      isProd: env.NODE_ENV === 'production',
-    });
+    const email: EmailAdapter = env.RESEND_API_KEY
+      ? new ResendEmailAdapter({
+          apiKey: env.RESEND_API_KEY,
+          fromAddress: env.EMAIL_FROM,
+          isProd: env.NODE_ENV === 'production',
+        })
+      : env.GMAIL_USER && env.GMAIL_APP_PASSWORD
+        ? new GmailSmtpWorkersAdapter({
+            user: env.GMAIL_USER,
+            appPassword: env.GMAIL_APP_PASSWORD,
+            fromAddress: env.EMAIL_FROM ?? `Orohomes <${env.GMAIL_USER}>`,
+          })
+        : new ResendEmailAdapter({
+            isProd: env.NODE_ENV === 'production',
+          });
 
     // Neon WebSocket Pool supports interactive db.transaction() + SELECT ... FOR UPDATE on Workers!
     const pool = new Pool({ connectionString: envBindings.DATABASE_URL });
