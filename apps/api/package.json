@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.14.1",
-    "@neondatabase/serverless": "^1.0.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@node-rs/argon2": "^2.0.2",
     "@oro/db": "0.1.0",
     "@oro/shared": "0.1.0",
