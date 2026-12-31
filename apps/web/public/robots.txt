@@ -6,3 +6,5 @@ Disallow: /Edit
 Disallow: /edit
 Disallow: /admin
 Disallow: /owner
+
+Sitemap: https://orohomes-test.vercel.app/sitemap.xml

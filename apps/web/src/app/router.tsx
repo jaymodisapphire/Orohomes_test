@@ -2,6 +2,7 @@ import { lazy, Suspense, type ComponentType } from 'react';
 import { createBrowserRouter, Link, Outlet, useRouteError } from 'react-router';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { InstallAppPrompt } from '@/components/shared/InstallAppPrompt';
 import { HomePage } from '@/features/discovery/HomePage';
 
 const CHUNK_RELOAD_KEY = 'oro_chunk_reload_at';
@@ -116,6 +117,7 @@ function RouteErrorBoundary() {
         </div>
       </main>
       <Footer />
+      <InstallAppPrompt />
     </div>
   );
 }
@@ -130,6 +132,7 @@ function RootLayout() {
         </Suspense>
       </main>
       <Footer />
+      <InstallAppPrompt />
     </div>
   );
 }

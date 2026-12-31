@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { AmenityIcon } from '@/components/shared/AmenityIcon';
 import { BookVisitModal, EmptyState } from '@/components/shared/EmptyAndModal';
+import { SeoHead } from '@/components/shared/SeoHead';
 import { usePgDetail, useWishlist } from '@/features/discovery/use-catalog';
 import { apiRequest } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
@@ -100,6 +101,10 @@ export function PgDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 pb-20">
+      <SeoHead
+        title={`${pg.name} — ${pg.localityName}, Ahmedabad | ORO HOME`}
+        description={`${pg.name} in ${pg.localityName}, Ahmedabad. Starting ${formatINR(pg.startingRentPaise)}/month. Zero brokerage, verified PG with amenities and food menu.`}
+      />
       <Link
         to="/search"
         className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F6B3E]"

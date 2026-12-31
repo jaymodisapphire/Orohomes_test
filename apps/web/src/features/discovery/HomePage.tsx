@@ -26,7 +26,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { OruMascot } from '@/components/shared/Brand';
 import { BookVisitModal } from '@/components/shared/EmptyAndModal';
+import { usePwaInstall } from '@/components/shared/InstallAppPrompt';
 import { PgCard, PgCardSkeleton } from '@/components/shared/PgCard';
+import { SeoHead } from '@/components/shared/SeoHead';
 import { useSiteConfig } from '@/features/cms/use-site-config';
 import { useLocalities, usePgSearch } from '@/features/discovery/use-catalog';
 import type { PgCardDto } from '@/lib/mock-catalog';
@@ -53,6 +55,7 @@ const STAT_ICONS = [BedDouble, Users, MapPin, Star] as const;
 export function HomePage() {
   const navigate = useNavigate();
   const { config } = useSiteConfig();
+  const { promptInstall } = usePwaInstall();
   const { data: localities = [] } = useLocalities();
   const { data: featuredPgs = [], isLoading } = usePgSearch({ featured: true });
 
@@ -80,6 +83,10 @@ export function HomePage() {
 
   return (
     <div className="pb-6">
+      <SeoHead
+        title="ORO HOME — Verified Zero-Brokerage PGs in Ahmedabad, Gujarat"
+        description="Find 100% verified Boys, Girls & Unisex PGs in Navrangpura, Vastrapur, Satellite, Thaltej, Gota, Prahlad Nagar, SG Highway & Bopal."
+      />
       {/* 1. HERO SECTION */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#072617] via-[#0B3D24] to-[#0F6B3E]">
         {!heroImgFailed && config.hero.backdropUrl && (
@@ -393,17 +400,14 @@ export function HomePage() {
               <p className="text-xs text-slate-600 sm:text-sm">
                 {config.promos.appDescription}
               </p>
-              <a
-                href="#app-coming-soon"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate('/assistance');
-                }}
+              <button
+                type="button"
+                onClick={() => void promptInstall()}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F6B3E] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0D5934]"
               >
                 <Download className="h-3.5 w-3.5" />
                 {config.promos.appCtaLabel}
-              </a>
+              </button>
             </div>
             <div className="flex h-24 w-20 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-slate-900 bg-gradient-to-b from-[#0F6B3E] to-[#0A4729] p-1.5 text-center text-white shadow-md">
               <Smartphone className="h-6 w-6 text-emerald-200" />

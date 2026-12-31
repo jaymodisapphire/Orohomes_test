@@ -1,10 +1,56 @@
 {
-  "name": "ORO HOME — Ahmedabad PGs",
+  "id": "/",
+  "name": "ORO HOME — Verified PGs in Ahmedabad",
   "short_name": "ORO HOME",
-  "description": "Find verified, zero-brokerage PGs in Ahmedabad, Gujarat.",
-  "start_url": "/",
+  "description": "Find verified, zero-brokerage Boys, Girls & Unisex PGs in Ahmedabad, Gujarat. Book free visits and reserve beds in minutes.",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "background_color": "#F6FAF7",
   "theme_color": "#0F6B3E",
-  "icons": []
+  "categories": ["lifestyle", "travel", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Search PGs in Ahmedabad",
+      "short_name": "Search",
+      "url": "/search",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Saved Wishlist",
+      "short_name": "Wishlist",
+      "url": "/wishlist",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Free ORU Assistance",
+      "short_name": "Help",
+      "url": "/assistance",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
 }

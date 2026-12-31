@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { BookVisitModal, EmptyState } from '@/components/shared/EmptyAndModal';
 import { PgCard, PgCardSkeleton } from '@/components/shared/PgCard';
+import { SeoHead } from '@/components/shared/SeoHead';
 import { useLocalities, usePgSearch } from '@/features/discovery/use-catalog';
 import { useDebounce } from '@/lib/debounce';
 import type { PgCardDto } from '@/lib/mock-catalog';
@@ -50,6 +51,14 @@ export function SearchPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
+      <SeoHead
+        title={
+          locality
+            ? `PGs in ${locality.replace(/-/g, ' ')} Ahmedabad | ORO HOME`
+            : 'Search Verified PGs in Ahmedabad | ORO HOME'
+        }
+        description="Browse Boys, Girls & Unisex PGs in Ahmedabad with verified amenities, real bed availability, and zero brokerage."
+      />
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F6B3E]">

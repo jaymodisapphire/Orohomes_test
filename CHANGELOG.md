@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file following [Semantic Versioning](https://semver.org/).
 
+## [v0.3.0] — 2026-12-31
+
+### Added
+- **Cross-Browser SEO**: Full meta tags (keywords, geo-location `IN-GJ` Ahmedabad, canonical, robots), Open Graph (`en_IN` for WhatsApp/LinkedIn/Facebook), Twitter/X Cards, Apple/Microsoft web-app meta, **JSON-LD structured data** (`Organization` + `WebSite` + `SearchAction`), `sitemap.xml`, updated `robots.txt` (linking sitemap & disallowing `/QA`, `/Edit`, `/admin`, `/owner`), and per-route dynamic `<SeoHead />`.
+- **Optional Installable PWA (Android, iOS Safari & Desktop Chrome/Edge)**:
+  - Generated crisp app icons: `icon.svg`, `apple-touch-icon.png` (180×180), `icon-192.png`, and `icon-512.png`.
+  - Upgraded `manifest.webmanifest` with shortcuts (`Search`, `Wishlist`, `Help`), maskable icons, `display: standalone`, and `en-IN`.
+  - Minimal security-first Service Worker (`sw.js`): never caches `/api/*`, network-first for HTML navigations, stale-while-revalidate for static assets/icons.
+  - Non-intrusive, **optional** `InstallAppPrompt` banner (native `beforeinstallprompt` + iOS Safari Share → Add to Home Screen guide, dismissible for 7 days, auto-hidden when installed) wired directly to the Home Page **Download Now** button.
+- **Responsive UI Polish**: Added `viewport-fit=cover`, safe-area inset padding, `touch-action: manipulation`, and consistent cross-browser text sizing.
+
+---
+
 ## [v0.2.1] — 2026-12-30
 
 ### Added
