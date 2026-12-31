@@ -109,7 +109,7 @@ export default function SiteEditorPage() {
             Admin Visual Editor
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Protected by server-side password verification (`ADMIN_PASSWORD` secret). Rate limited against brute-force attacks.
+            Protected by server-side password verification and brute-force rate limiting.
           </p>
 
           <label className="mt-5 block space-y-1">
